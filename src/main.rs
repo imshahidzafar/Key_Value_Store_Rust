@@ -1,11 +1,11 @@
 mod command;
-mod store;
 mod persistence;
+mod store;
 use command::Command;
-use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
-use tokio::net::TcpListener;
 use std::sync::Arc;
 use store::KeyValueStore;
+use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
+use tokio::net::TcpListener;
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
@@ -14,7 +14,7 @@ async fn main() -> anyhow::Result<()> {
 
     let store = Arc::new(KeyValueStore::default()); // Create a shared store instance
     store.load("data.json").await?; // Load data from file on startup
-    
+
     let store_clone = Arc::clone(&store);
 
     tokio::spawn(async move {
@@ -56,7 +56,7 @@ async fn handle_client(
         match command {
             Command::Set { key, value } => {
                 // Handle SET command
-                store.set(key, value).await;
+                store.set(key, value).await?;
                 writer.write_all(b"OK\n").await?;
             }
             Command::Get { key } => {
@@ -80,7 +80,7 @@ async fn handle_client(
                     eprintln!("Error deleting key {}: {:?}", key, e);
                     writer.write_all(b"Error deleting key\n").await?;
                 }
-            }
+            },
             Command::Unknown => {
                 println!("Unknown command");
                 writer.write_all(b"Unknown command\n").await?;

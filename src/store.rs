@@ -3,7 +3,7 @@ use tokio::sync::Mutex;
 
 #[derive(Default)]
 pub struct KeyValueStore {
-   pub map: Mutex<HashMap<String, String>>,
+    pub map: Mutex<HashMap<String, String>>,
 }
 
 impl KeyValueStore {
@@ -20,7 +20,7 @@ impl KeyValueStore {
         self.map.lock().await.get(key).cloned()
     }
 
-    pub async fn delete(&self, key: &str) -> bool {
+    pub async fn delete(&self, key: &str) -> anyhow::Result<bool> {
         let removed = {
             let mut map = self.map.lock().await;
             map.remove(key).is_some()
