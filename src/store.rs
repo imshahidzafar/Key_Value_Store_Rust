@@ -1,30 +1,33 @@
 use std::collections::HashMap;
-use std::sync::{Arc, Mutex};
+use tokio::sync::Mutex;
 
-#[derive(Debug, Default)]
-pub struct Store {
-    map: Arc<Mutex<HashMap<String, String>>>,
-}   
+#[derive(Default)]
+pub struct KeyValueStore {
+   pub map: Mutex<HashMap<String, String>>,
+}
 
 impl KeyValueStore {
-    pub fn new() -> Self {
-        KeyValueStore {
-            map: Arc::new(Mutex::new(HashMap::new())),
+    pub async fn set(&self, key: String, value: String) -> anyhow::Result<()> {
+        {
+            let mut map = self.map.lock().await;
+            map.insert(key, value);
         }
-    }
-
-    pub async fn set(&self, key: String, value: String) {
-        let mut map = self.map.lock().await;
-        map.insert(key, value);
+        self.save("data.json").await?; // Save data to file after each SET operation
+        Ok(())
     }
 
     pub async fn get(&self, key: &str) -> Option<String> {
-        let map = self.map.lock().await;
-        map.get(key).cloned()
+        self.map.lock().await.get(key).cloned()
     }
 
     pub async fn delete(&self, key: &str) -> bool {
-        let mut map = self.map.lock().await;
-        map.remove(key).is_some()
+        let removed = {
+            let mut map = self.map.lock().await;
+            map.remove(key).is_some()
+        };
+        if removed {
+            self.save("data.json").await?; // Save data to file after each DELETE operation
+        }
+        Ok(removed)
     }
 }
